@@ -31,6 +31,16 @@ set(WITH_VM OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(WITH_OPENAL OFF CACHE BOOL "" FORCE)
 set(IOS_PLATFORM ON)
+# HashLink 2.0 keeps an object type's method table right after its hl_type, and a Haxe that
+# knows this sizes each type to fit (hl_type_proto_slots in hl/types.c). C from an older Haxe
+# (4.3) has no room there: HL_LEGACY_HLC, for the runtime and the app alike, puts the table
+# apart instead (hl.h). A runtime without the switch compiles it to nothing.
+file(READ "${HLC_DIR}/hl/types.c" HLC_TYPES LIMIT 200000)
+if(NOT HLC_TYPES MATCHES "hl_type_proto_slots")
+    message(STATUS "heaps-ios: HashLink C from a Haxe before HashLink 2.0's type layout: HL_LEGACY_HLC")
+    add_compile_definitions(HL_LEGACY_HLC)
+endif()
+unset(HLC_TYPES)
 add_subdirectory("${HL_SOURCE}" hashlink EXCLUDE_FROM_ALL)
 
 # ---------------------------------------------------------------------------
