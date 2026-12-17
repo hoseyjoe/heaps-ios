@@ -38,14 +38,15 @@ class Device {
         var seen = [], phones:Array<Phone> = [];
         for (d in devices) {
             var hw = d.hardwareProperties, props = d.deviceProperties, conn = d.connectionProperties;
-            if (hw == null || hw.platform != "iOS" || hw.reality != "physical") continue;
+            // `reality` is filled in only once the phone is paired: skip what is known to be virtual.
+            if (hw == null || hw.platform != "iOS" || hw.reality == "virtual") continue;
             var phone:Phone = {id: d.identifier, udid: hw.udid, name: props != null ? props.name : hw.udid};
             if (want != "" && want != phone.name && want != phone.udid && want != phone.id) continue;
             seen.push(phone.name);
             // A phone paired once and since unplugged stays listed, as "unavailable".
             if (conn != null && conn.tunnelState == "unavailable") continue;
             if (conn != null && conn.pairingState != null && conn.pairingState != "paired")
-                Run.fail('${phone.name} is not paired with this Mac: unlock it and tap Trust');
+                Run.fail('${phone.name} is not paired with this Mac yet (${conn.pairingState}): unlock it, tap Trust and enter the passcode');
             if (props != null && props.developerModeStatus == "disabled")
                 Run.fail('${phone.name} has Developer Mode off: Settings > Privacy & Security > Developer Mode, then restart it');
             phones.push(phone);
