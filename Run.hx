@@ -5,13 +5,16 @@ import sys.io.Process;
 import haxe.io.Path;
 
 /**
- * `haxelib run heaps-ios <hlcDir> [simulator] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] <projectFolder>`
+ * `haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>]
+ *  [icon=<png>] [team=<id>] [device=<name|udid>] <projectFolder>`
  * (haxelib appends the project folder), usually a --cmd at the end of the project's iOS hxml.
  *
  *   1. Configures ios-shell/ with CMake into <project>/bin/ios-heaps/<sdk>/: the generated
  *      HashLink C from <hlcDir>, HashLink itself and what it links, all for iOS arm64.
  *   2. Builds HeapsApp.app, with <project>/assets inside it.
  *   3. simulator: boots an iPhone simulator if none is running, installs the app and launches it.
+ *      device: signs the app for the connected iPhone and installs and launches it there
+ *      (Device.hx; `team=` is the Apple developer team to sign as).
  *
  * `icon=` is the app's icon: a 1024 px PNG without transparency, relative to the project folder.
  * Without it the app has iOS's blank placeholder.
@@ -28,11 +31,13 @@ class Run {
         if (projectFolder == null || !FileSystem.isDirectory(projectFolder)) fail("no project folder (run through `haxelib run heaps-ios`)");
         Sys.setCwd(projectFolder);
 
-        var positional = [], version = "1.0", build = "1", icon = "";
+        var positional = [], version = "1.0", build = "1", icon = "", team = "", deviceName = "";
         for (a in args) {
             if (StringTools.startsWith(a, "version=")) version = a.substr(8);
             else if (StringTools.startsWith(a, "icon=")) icon = a.substr(5);
             else if (StringTools.startsWith(a, "build=")) build = a.substr(6);
+            else if (StringTools.startsWith(a, "team=")) team = a.substr(5);
+            else if (StringTools.startsWith(a, "device=")) deviceName = a.substr(7);
             else positional.push(a);
         }
         var hlcDir = positional[0];
@@ -40,13 +45,20 @@ class Run {
         var appId = positional.length > 2 ? positional[2] : "com.example.heapsios";
         var label = positional.length > 3 ? positional[3] : "Heaps App";
         if (hlcDir == null) fail("usage: haxelib run heaps-ios <hlcDir> [simulator] [appId] [label]");
-        if (target != "simulator") fail('target "$target": only `simulator` is built so far');
+        if (target != "simulator" && target != "device") fail('target "$target": `simulator` or `device`');
         if (Sys.systemName() != "Mac") fail("an iOS build needs a Mac with Xcode");
+        if (target == "device") {
+            if (team == "") team = Sys.getEnv("HEAPS_IOS_TEAM");
+            if (team == null || team == "")
+                fail("a device build signs as a developer team: pass team=<Team ID> (Xcode > Settings > Accounts, or developer.apple.com > Membership)");
+        }
+        // Before the long build: a device build with no iPhone to go to fails now, not in ten minutes.
+        var phone = target == "device" ? Device.find(deviceName) : null;
         hlcDir = FileSystem.absolutePath(hlcDir);
         if (!FileSystem.exists(Path.join([hlcDir, "main.c"]))) fail('$hlcDir has no main.c');
 
         var hlSource = hashlinkSource();
-        var sdk = "iphonesimulator";
+        var sdk = target == "device" ? "iphoneos" : "iphonesimulator";
         Sys.putEnv("HEAPS_IOS_SDK", sdk);
         var shell = Path.join([libRoot, "ios-shell"]);
         var buildDir = Path.join([FileSystem.absolutePath("bin/ios-heaps"), sdk]);
@@ -75,6 +87,12 @@ class Run {
         var app = Path.join([buildDir, "HeapsApp.app"]);
         if (!FileSystem.exists(app)) fail('the build made no $app');
         Sys.println('--- heaps-ios: built $app ---');
+
+        if (phone != null) {
+            Device.sign(app, appId, team, phone, buildDir);
+            Device.installAndLaunch(app, appId, phone);
+            return;
+        }
 
         var device = bootedSimulator();
         if (device == null) {
@@ -127,13 +145,13 @@ class Run {
         return null;
     }
 
-    static function cpus():String {
+    public static function cpus():String {
         var n = output("sysctl", ["-n", "hw.ncpu"]);
         return n != null && Std.parseInt(n) != null ? n : "4";
     }
 
     /** A command's trimmed stdout, or null if it failed. stdout is drained before the exit code is read. */
-    static function output(cmd:String, args:Array<String>):Null<String> {
+    public static function output(cmd:String, args:Array<String>):Null<String> {
         try {
             var p = new Process(cmd, args);
             var out = p.stdout.readAll().toString();
@@ -143,12 +161,12 @@ class Run {
         } catch (e:Dynamic) return null;
     }
 
-    static function run(cmd:String, args:Array<String>) {
+    public static function run(cmd:String, args:Array<String>) {
         var code = Sys.command(cmd, args);
         if (code != 0) fail('$cmd ${args[0]} failed ($code)');
     }
 
-    static function fail(msg:String) {
+    public static function fail(msg:String) {
         Sys.println('heaps-ios: $msg');
         Sys.exit(1);
     }

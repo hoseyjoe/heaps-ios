@@ -44,6 +44,14 @@ set_target_properties(app PROPERTIES
     OUTPUT_NAME HeapsApp
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
 )
+# Which of the two the bundle is for: a device install checks it.
+if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+    set(APP_PLATFORM iPhoneSimulator)
+    set(APP_PLATFORM_NAME iphonesimulator)
+else()
+    set(APP_PLATFORM iPhoneOS)
+    set(APP_PLATFORM_NAME iphoneos)
+endif()
 configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
 
 target_include_directories(app PRIVATE "${HLC_DIR}" "${HL_SOURCE}/src")

@@ -1,8 +1,8 @@
 # heaps-ios
 
 Turns the HashLink C (`-hl out/main.c`) output of a Heaps / HaxeUI-Heaps project into an iOS app
-and runs it in the iOS Simulator. The iOS sibling of heaps-android. Simulator only so far: no
-device build, signing or App Store packaging yet.
+and runs it in the iOS Simulator or on an iPhone plugged into the Mac. The iOS sibling of
+heaps-android. No App Store or TestFlight packaging yet.
 
 ## Use
 
@@ -15,7 +15,7 @@ In the project's iOS hxml:
 --cmd haxelib run heaps-ios build/ios/c simulator com.example.MyApp "My App"
 ```
 
-`haxelib run heaps-ios <hlcDir> [simulator] [appId] [label] [version=<s>] [build=<n>] [icon=<png>]`
+`haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] [team=<id>] [device=<name>]`
 
 `icon=` is the app's icon, a 1024 px PNG without transparency (iOS rounds the corners itself):
 `ios-shell/add_icon.sh` compiles it into the bundle with `actool`, which makes every size.
@@ -23,6 +23,24 @@ In the project's iOS hxml:
 Needs a Mac with Xcode, CMake 3.28+, and a HashLink 2.0+ checkout: `$HASHLINK_SRC`, or the one
 the project's `hashlink` haxelib is a dev link into. With a project-local `.haxelib`, link the
 library globally too (`haxelib --global dev heaps-ios <this folder>`): `haxelib run` looks there.
+
+## On an iPhone
+
+`device` instead of `simulator`, and `team=<Team ID>` (or `$HEAPS_IOS_TEAM`): the Apple developer
+team to sign as. The phone must be plugged in by USB, unlocked, trusted, and in Developer Mode
+(Settings > Privacy & Security); `device=<name or UDID>` picks one when several are. The team's
+Apple ID must be signed into Xcode (Settings > Accounts).
+
+The build is the same CMake build against the `iphoneos` SDK (`bin/ios-heaps/iphoneos/`).
+`Device.hx` then looks among Xcode's provisioning profiles for a development profile for the
+bundle id in that team which lists the phone. When there is none (the first build for a phone),
+it builds a stub app with automatic signing under the same id
+(`bin/ios-heaps/iphoneos/provision-stub/`, CMake's Xcode generator) with
+`xcodebuild -allowProvisioningUpdates -allowProvisioningDeviceRegistration`: Xcode registers the
+phone with the team and downloads the profile. The real bundle gets that profile as
+`embedded.mobileprovision` and is `codesign`ed with its entitlements and the keychain identity
+whose certificate the profile names, then `xcrun devicectl` installs and launches it. A free
+Apple ID works too; its profiles last 7 days instead of a year.
 
 ## What it does
 
@@ -66,4 +84,4 @@ SDL, which uses the iOS pasteboard.
 
 - A touch way to copy and paste in a text field (there is no long-press menu), opening URLs,
   and heaps-android's other `haxeui_*` natives (back button, billing).
-- Device builds, signing, TestFlight.
+- TestFlight and App Store packaging (a distribution profile, an `.ipa`, upload).
