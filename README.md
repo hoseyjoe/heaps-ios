@@ -55,6 +55,14 @@ folder both `HOME` and the working directory (the bundle is read-only on a devic
 every update, so nothing may be saved there), links `assets` in it to the bundle's, and runs
 HashLink's main.
 
+## Sound
+
+Add `--library hlopenal` to the project's hxml (and no `-D hl-no-audio`): that puts `openal` in
+`hlc.json`, and the shell then builds HashLink's OpenAL binding against Apple's OpenAL.framework
+(deprecated, still in the SDK), compiled with OpenAL Soft's headers only so every prim Heaps
+references links; the EFX/SOFT extensions Apple lacks raise a Haxe error if called. The audio
+session is Ambient: it mixes with the player's music and is silenced by the ring/silent switch.
+
 ## The keyboard
 
 A Heaps text field starts SDL text input when it takes focus, and that raises the iOS keyboard:

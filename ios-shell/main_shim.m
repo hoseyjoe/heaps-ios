@@ -5,6 +5,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #import <Foundation/Foundation.h>
+#import <AVFAudio/AVFAudio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -27,6 +28,12 @@ int main(int argc, char *argv[]) {
             [fm removeItemAtPath:link error:nil];
             [fm createSymbolicLinkAtPath:link withDestinationPath:assets error:nil];
         }
+        // A game's sound: Ambient mixes with whatever music the player has on and goes quiet with
+        // the ring/silent switch, as iOS games are expected to. (The default, SoloAmbient, stops
+        // their music.) Nothing to do for an app built without sound.
+        AVAudioSession *session = [AVAudioSession sharedInstance];
+        [session setCategory:AVAudioSessionCategoryAmbient error:nil];
+        [session setActive:YES error:nil];
     }
     // SDL raises the on-screen keyboard with text input only when it sees no hardware keyboard,
     // and in the Simulator it always sees the Mac's. Always ask: iOS itself keeps the keyboard

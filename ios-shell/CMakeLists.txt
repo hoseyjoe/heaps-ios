@@ -23,7 +23,7 @@ endif()
 
 # ---------------------------------------------------------------------------
 # HashLink, static: an iOS app is one executable. No VM (there is no JIT on iOS: the app is
-# HashLink C), no tests, no OpenAL.
+# HashLink C), no tests, and not its OpenAL (sound is below).
 # ---------------------------------------------------------------------------
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(DOWNLOAD_DEPENDENCIES ON CACHE BOOL "" FORCE)
@@ -62,6 +62,24 @@ else()
     set(APP_PLATFORM iPhoneOS)
     set(APP_PLATFORM_NAME iphoneos)
 endif()
+# The icon's keys are written here, not only merged in after the link by add_icon.sh: CMake
+# copies Info.plist into the bundle again whenever it reconfigures, WITHOUT relinking, and so
+# without the POST_BUILD that would have put them back - an iPhone then shows the blank icon.
+# They name what actool makes of one 1024 px AppIcon (add_icon.sh's catalog).
+set(APP_ICON_KEYS "")
+if(APP_ICON)
+    set(APP_ICON_KEYS [=[    <key>CFBundleIcons</key>
+    <dict><key>CFBundlePrimaryIcon</key><dict>
+        <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
+        <key>CFBundleIconName</key><string>AppIcon</string>
+    </dict></dict>
+    <key>CFBundleIcons~ipad</key>
+    <dict><key>CFBundlePrimaryIcon</key><dict>
+        <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string></array>
+        <key>CFBundleIconName</key><string>AppIcon</string>
+    </dict></dict>
+]=])
+endif()
 configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
 
 target_include_directories(app PRIVATE "${HLC_DIR}" "${HL_SOURCE}/src")
@@ -78,8 +96,35 @@ target_link_libraries(app PRIVATE
     sdl.hdll fmt.hdll ui.hdll uv.hdll ssl.hdll sqlite.hdll fontsys.hdll heaps.hdll
     SDL3::SDL3
     "-framework UIKit" "-framework Foundation" "-framework OpenGLES" "-framework CoreText"
-    "-framework UniformTypeIdentifiers"
+    "-framework UniformTypeIdentifiers" "-framework AVFAudio"
 )
+
+# Sound, when the project asks for it (-lib hlopenal puts "openal" in hlc.json): HashLink's
+# binding, linked against Apple's own OpenAL.framework (deprecated, still in the SDK) rather than
+# a static OpenAL Soft (LGPL, which an app bundle cannot ship relinkable). The binding is
+# compiled against OpenAL Soft's HEADERS only (`openal_soft`): every prim heaps references
+# (the EFX reverb, the SOFT extensions) must exist in a static link, and Apple's headers name
+# none of them. They stay function pointers that alc_load_extensions asks the device for; on
+# Apple's OpenAL they come back null, and a call to one is a Haxe error, not a crash.
+file(READ "${HLC_DIR}/hlc.json" HLC_JSON)
+if(HLC_JSON MATCHES "\"openal\"")
+    message(STATUS "heaps-ios: hlc.json names openal: sound through OpenAL.framework")
+    include(FetchContent)
+    # The release HashLink's own CMake fetches for Android and Linux; only its include/ is used.
+    FetchContent_Declare(openal-soft-headers
+        URL https://github.com/kcat/openal-soft/archive/refs/tags/1.24.3.tar.gz
+        URL_HASH SHA256=7e1fecdeb45e7f78722b776c5cf30bd33934b961d7fd2a11e0494e064cc631ce
+        SOURCE_SUBDIR no-cmake-here
+    )
+    FetchContent_MakeAvailable(openal-soft-headers)
+    add_library(openal.hdll STATIC "${HL_SOURCE}/libs/openal/openal.c")
+    target_include_directories(openal.hdll PRIVATE "${openal-soft-headers_SOURCE_DIR}/include")
+    target_compile_definitions(openal.hdll PRIVATE openal_soft)
+    target_link_libraries(openal.hdll PRIVATE libhl)
+    target_compile_options(openal.hdll PRIVATE -Wno-deprecated-declarations)
+    target_link_libraries(app PRIVATE openal.hdll "-framework OpenAL")
+endif()
+unset(HLC_JSON)
 
 if(ASSETS_DIR AND EXISTS "${ASSETS_DIR}")
     add_custom_command(TARGET app POST_BUILD
