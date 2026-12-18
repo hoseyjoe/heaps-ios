@@ -76,6 +76,11 @@ class Device {
         File.copy(profile.path, Path.join([app, "embedded.mobileprovision"]));
         var entitlements = Path.join([buildDir, "entitlements.plist"]);
         Run.run("plutil", ["-extract", "Entitlements", "xml1", "-o", entitlements, profile.decoded]);
+        // A wildcard profile grants `<prefix>.*`; the app is signed as the one id it is, as Xcode does.
+        var appIdent = Run.output("plutil", ["-extract", "application-identifier", "raw", "-o", "-", entitlements]);
+        if (appIdent != null && StringTools.endsWith(appIdent, ".*"))
+            Run.run("plutil", ["-replace", "application-identifier", "-string",
+                appIdent.substr(0, appIdent.length - 1) + appId, entitlements]);
         Run.run("codesign", ["--force", "--sign", profile.identity, "--entitlements", entitlements,
             "--timestamp=none", "--generate-entitlement-der", app]);
     }
@@ -112,8 +117,12 @@ class Device {
                 inline function get(key:String) return Run.output("plutil", ["-extract", key, "raw", "-o", "-", decoded]);
                 if (get("TeamIdentifier.0") != team) continue;
                 if (get("Entitlements.get-task-allow") != "true") continue;   // development only
+                // The app id's prefix is the team's App ID Prefix, which an older paid team can have
+                // apart from its team id: read it off the profile rather than assume the team.
+                var prefix = get("ApplicationIdentifierPrefix.0");
+                if (prefix == null) prefix = team;
                 var appIdent = get("Entitlements.application-identifier");
-                if (appIdent != '$team.$appId' && appIdent != '$team.*') continue;
+                if (appIdent != '$prefix.$appId' && appIdent != '$prefix.*') continue;
                 var expiry = parseDate(get("ExpirationDate"));
                 if (expiry <= Date.now().getTime()) continue;
                 if (get("ProvisionsAllDevices") != "true") {
@@ -128,7 +137,7 @@ class Device {
                 }
                 if (identity == null) continue;
                 // An explicit id outranks a wildcard; then the one that lasts longest.
-                var rank = expiry + (appIdent == '$team.$appId' ? 1e15 : 0);
+                var rank = expiry + (appIdent == '$prefix.$appId' ? 1e15 : 0);
                 if (best == null || rank > bestExpiry) {
                     best = {path: path, decoded: decoded, identity: identity, name: get("Name")};
                     bestExpiry = rank;
