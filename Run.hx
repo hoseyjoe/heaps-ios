@@ -6,7 +6,7 @@ import haxe.io.Path;
 
 /**
  * `haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>]
- *  [icon=<png>] [team=<id>] [device=<name|udid>] <projectFolder>`
+ *  [icon=<png>] [privacy=<xcprivacy>] [team=<id>] [device=<name|udid>] <projectFolder>`
  * (haxelib appends the project folder), usually a --cmd at the end of the project's iOS hxml.
  *
  *   1. Configures ios-shell/ with CMake into <project>/bin/ios-heaps/<sdk>/: the generated
@@ -18,6 +18,9 @@ import haxe.io.Path;
  *
  * `icon=` is the app's icon: a 1024 px PNG without transparency, relative to the project folder.
  * Without it the app has iOS's blank placeholder.
+ *
+ * `privacy=` is the app's privacy manifest, relative to the project folder; without it the app gets
+ * ios-shell/PrivacyInfo.xcprivacy, which covers the runtime's calls and says no data is collected.
  *
  * HashLink's source is $HASHLINK_SRC, or the checkout the project's `hashlink` haxelib is a dev
  * link into (<checkout>/other/haxelib).
@@ -31,10 +34,11 @@ class Run {
         if (projectFolder == null || !FileSystem.isDirectory(projectFolder)) fail("no project folder (run through `haxelib run heaps-ios`)");
         Sys.setCwd(projectFolder);
 
-        var positional = [], version = "1.0", build = "1", icon = "", team = "", deviceName = "";
+        var positional = [], version = "1.0", build = "1", icon = "", privacy = "", team = "", deviceName = "";
         for (a in args) {
             if (StringTools.startsWith(a, "version=")) version = a.substr(8);
             else if (StringTools.startsWith(a, "icon=")) icon = a.substr(5);
+            else if (StringTools.startsWith(a, "privacy=")) privacy = a.substr(8);
             else if (StringTools.startsWith(a, "build=")) build = a.substr(6);
             else if (StringTools.startsWith(a, "team=")) team = a.substr(5);
             else if (StringTools.startsWith(a, "device=")) deviceName = a.substr(7);
@@ -67,6 +71,8 @@ class Run {
             icon = FileSystem.absolutePath(icon);
             if (!FileSystem.exists(icon)) fail('icon: $icon does not exist');
         }
+        privacy = privacy != "" ? FileSystem.absolutePath(privacy) : Path.join([shell, "PrivacyInfo.xcprivacy"]);
+        if (!FileSystem.exists(privacy)) fail('privacy: $privacy does not exist');
 
         Sys.println('--- heaps-ios: configuring ($sdk, HashLink at $hlSource) ---');
         run("cmake", [
@@ -81,6 +87,7 @@ class Run {
             "-DAPP_VERSION=" + version,
             "-DAPP_BUILD=" + build,
             "-DAPP_ICON=" + icon,
+            "-DAPP_PRIVACY=" + privacy,
         ]);
         Sys.println("--- heaps-ios: building (the first run downloads and compiles SDL3 and the other libraries) ---");
         run("cmake", ["--build", buildDir, "--target", "app", "-j" + cpus()]);

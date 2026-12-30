@@ -13,6 +13,7 @@ set(APP_NAME "Heaps App" CACHE STRING "The name under the icon")
 set(APP_VERSION "1.0" CACHE STRING "CFBundleShortVersionString")
 set(APP_BUILD "1" CACHE STRING "CFBundleVersion")
 set(APP_ICON "" CACHE FILEPATH "A 1024 px PNG without transparency: the app's icon")
+set(APP_PRIVACY "${CMAKE_CURRENT_SOURCE_DIR}/PrivacyInfo.xcprivacy" CACHE FILEPATH "The app's privacy manifest")
 
 if(NOT EXISTS "${HL_SOURCE}/libs/sdl/sdl.c")
     message(FATAL_ERROR "HL_SOURCE (${HL_SOURCE}) is not a HashLink checkout")
@@ -131,6 +132,16 @@ if(ASSETS_DIR AND EXISTS "${ASSETS_DIR}")
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${ASSETS_DIR}" "$<TARGET_BUNDLE_CONTENT_DIR:app>/assets"
         COMMENT "Copying assets into the bundle")
 endif()
+
+# Apple's privacy manifest, at the root of the bundle under the one name Apple looks for. The app
+# relinks when it changes: a POST_BUILD runs only then.
+if(NOT EXISTS "${APP_PRIVACY}")
+    message(FATAL_ERROR "APP_PRIVACY (${APP_PRIVACY}) does not exist")
+endif()
+set_property(TARGET app APPEND PROPERTY LINK_DEPENDS "${APP_PRIVACY}")
+add_custom_command(TARGET app POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy "${APP_PRIVACY}" "$<TARGET_BUNDLE_CONTENT_DIR:app>/PrivacyInfo.xcprivacy"
+    COMMENT "Copying the privacy manifest into the bundle")
 
 # The app icon: after the assets, and after CMake has written Info.plist into the bundle.
 if(APP_ICON)
