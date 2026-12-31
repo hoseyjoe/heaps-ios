@@ -15,7 +15,7 @@ In the project's iOS hxml:
 --cmd haxelib run heaps-ios build/ios/c simulator com.example.MyApp "My App"
 ```
 
-`haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] [privacy=<xcprivacy>] [team=<id>] [device=<name>]`
+`haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>] [device=<name>]`
 
 `icon=` is the app's icon, a 1024 px PNG without transparency (iOS rounds the corners itself):
 `ios-shell/add_icon.sh` compiles it into the bundle with `actool`, which makes every size.
@@ -24,6 +24,14 @@ In the project's iOS hxml:
 it the app gets `ios-shell/PrivacyInfo.xcprivacy`: the reasons for the calls HashLink, SDL, SQLite and
 libuv make that Apple lists, and no data collected. An app that sends data off the device needs its
 own; start from that file and keep its reasons.
+
+`encryption=` answers the App Store's export question in `Info.plist` (`ITSAppUsesNonExemptEncryption`):
+`exempt` when the app has no encryption, or only what needs no papers; `nonexempt` otherwise, with
+`exportcode=` once Apple has given it a code. Without it App Store Connect asks at every upload. The
+answer is yours, not this library's: an app that uses HTTPS here uses Mbed TLS, built into it, while
+the exemption Apple describes is for the encryption in iOS itself.
+
+An option it does not know stops the build.
 
 Needs a Mac with Xcode, CMake 3.28+, and a HashLink 2.0+ checkout: `$HASHLINK_SRC`, or the one
 the project's `hashlink` haxelib is a dev link into. With a project-local `.haxelib`, link the
@@ -92,6 +100,18 @@ bytes, callback)` asks where to save. The natives are in `ios-shell/file_dialog.
 
 The clipboard needs nothing here: `hxd.System.getClipboardText` / `setClipboardText` go through
 SDL, which uses the iOS pasteboard.
+
+## Tests
+
+Neither needs a Mac, and neither builds an app:
+
+```
+cmake -P tests/info_plist.cmake
+node --test tests/run-options.mjs
+```
+
+The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second what
+`Run.hx` says of a wrong option.
 
 ## Not done yet
 

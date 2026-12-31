@@ -12,6 +12,8 @@ set(APP_ID "com.example.heapsios" CACHE STRING "Bundle identifier")
 set(APP_NAME "Heaps App" CACHE STRING "The name under the icon")
 set(APP_VERSION "1.0" CACHE STRING "CFBundleShortVersionString")
 set(APP_BUILD "1" CACHE STRING "CFBundleVersion")
+set(APP_ENCRYPTION "" CACHE STRING "The answer to the App Store's export question: exempt, nonexempt, or empty for none")
+set(APP_EXPORT_CODE "" CACHE STRING "ITSEncryptionExportComplianceCode, which Apple gives a nonexempt app")
 set(APP_ICON "" CACHE FILEPATH "A 1024 px PNG without transparency: the app's icon")
 set(APP_PRIVACY "${CMAKE_CURRENT_SOURCE_DIR}/PrivacyInfo.xcprivacy" CACHE FILEPATH "The app's privacy manifest")
 
@@ -55,33 +57,8 @@ set_target_properties(app PROPERTIES
     OUTPUT_NAME HeapsApp
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
 )
-# Which of the two the bundle is for: a device install checks it.
-if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
-    set(APP_PLATFORM iPhoneSimulator)
-    set(APP_PLATFORM_NAME iphonesimulator)
-else()
-    set(APP_PLATFORM iPhoneOS)
-    set(APP_PLATFORM_NAME iphoneos)
-endif()
-# The icon's keys are written here, not only merged in after the link by add_icon.sh: CMake
-# copies Info.plist into the bundle again whenever it reconfigures, WITHOUT relinking, and so
-# without the POST_BUILD that would have put them back - an iPhone then shows the blank icon.
-# They name what actool makes of one 1024 px AppIcon (add_icon.sh's catalog).
-set(APP_ICON_KEYS "")
-if(APP_ICON)
-    set(APP_ICON_KEYS [=[    <key>CFBundleIcons</key>
-    <dict><key>CFBundlePrimaryIcon</key><dict>
-        <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
-        <key>CFBundleIconName</key><string>AppIcon</string>
-    </dict></dict>
-    <key>CFBundleIcons~ipad</key>
-    <dict><key>CFBundlePrimaryIcon</key><dict>
-        <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string></array>
-        <key>CFBundleIconName</key><string>AppIcon</string>
-    </dict></dict>
-]=])
-endif()
-configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
+set(INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+include("${CMAKE_CURRENT_SOURCE_DIR}/info_plist.cmake")
 
 target_include_directories(app PRIVATE "${HLC_DIR}" "${HL_SOURCE}/src")
 # The shim's Objective-C uses ARC (the picker's delegate is kept by a strong static).

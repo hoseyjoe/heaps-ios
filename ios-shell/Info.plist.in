@@ -20,7 +20,7 @@
     <!-- An empty launch screen: without one iOS runs the app letterboxed at an old phone's size. -->
     <key>UILaunchScreen</key><dict/>
     <key>UIApplicationSupportsIndirectInputEvents</key><true/>
-@APP_ICON_KEYS@    <key>UISupportedInterfaceOrientations</key>
+@APP_ENCRYPTION_KEYS@@APP_ICON_KEYS@    <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
         <string>UIInterfaceOrientationLandscapeLeft</string>

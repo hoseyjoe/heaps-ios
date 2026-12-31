@@ -6,7 +6,8 @@ import haxe.io.Path;
 
 /**
  * `haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>]
- *  [icon=<png>] [privacy=<xcprivacy>] [team=<id>] [device=<name|udid>] <projectFolder>`
+ *  [icon=<png>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>]
+ *  [device=<name|udid>] <projectFolder>`
  * (haxelib appends the project folder), usually a --cmd at the end of the project's iOS hxml.
  *
  *   1. Configures ios-shell/ with CMake into <project>/bin/ios-heaps/<sdk>/: the generated
@@ -22,6 +23,11 @@ import haxe.io.Path;
  * `privacy=` is the app's privacy manifest, relative to the project folder; without it the app gets
  * ios-shell/PrivacyInfo.xcprivacy, which covers the runtime's calls and says no data is collected.
  *
+ * `encryption=` answers the App Store's export question in Info.plist (ITSAppUsesNonExemptEncryption):
+ * `exempt` for no encryption, or only what needs no papers; `nonexempt` for the rest, with
+ * `exportcode=` once Apple has given the app a code. Without it App Store Connect asks at every
+ * upload. HTTPS here is Mbed TLS, built into the app, not iOS's own: the answer is the project's.
+ *
  * HashLink's source is $HASHLINK_SRC, or the checkout the project's `hashlink` haxelib is a dev
  * link into (<checkout>/other/haxelib).
  */
@@ -34,7 +40,7 @@ class Run {
         if (projectFolder == null || !FileSystem.isDirectory(projectFolder)) fail("no project folder (run through `haxelib run heaps-ios`)");
         Sys.setCwd(projectFolder);
 
-        var positional = [], version = "1.0", build = "1", icon = "", privacy = "", team = "", deviceName = "";
+        var positional = [], version = "1.0", build = "1", icon = "", privacy = "", encryption = "", exportCode = "", team = "", deviceName = "";
         for (a in args) {
             if (StringTools.startsWith(a, "version=")) version = a.substr(8);
             else if (StringTools.startsWith(a, "icon=")) icon = a.substr(5);
@@ -42,6 +48,10 @@ class Run {
             else if (StringTools.startsWith(a, "build=")) build = a.substr(6);
             else if (StringTools.startsWith(a, "team=")) team = a.substr(5);
             else if (StringTools.startsWith(a, "device=")) deviceName = a.substr(7);
+            else if (StringTools.startsWith(a, "encryption=")) encryption = a.substr(11);
+            else if (StringTools.startsWith(a, "exportcode=")) exportCode = a.substr(11);
+            // One this version does not have, or a slip: it would otherwise be taken for a name, or for nothing.
+            else if (~/^[a-z]+=/.match(a)) fail('unknown option ${a.substr(0, a.indexOf("=") + 1)}');
             else positional.push(a);
         }
         var hlcDir = positional[0];
@@ -50,6 +60,8 @@ class Run {
         var label = positional.length > 3 ? positional[3] : "Heaps App";
         if (hlcDir == null) fail("usage: haxelib run heaps-ios <hlcDir> [simulator] [appId] [label]");
         if (target != "simulator" && target != "device") fail('target "$target": `simulator` or `device`');
+        if (["", "exempt", "nonexempt"].indexOf(encryption) < 0) fail('encryption "$encryption": `exempt` or `nonexempt`');
+        if (exportCode != "" && encryption != "nonexempt") fail("exportcode= is Apple's code for an app with encryption=nonexempt");
         if (Sys.systemName() != "Mac") fail("an iOS build needs a Mac with Xcode");
         if (target == "device") {
             if (team == "") team = Sys.getEnv("HEAPS_IOS_TEAM");
@@ -86,6 +98,8 @@ class Run {
             "-DAPP_NAME=" + label,
             "-DAPP_VERSION=" + version,
             "-DAPP_BUILD=" + build,
+            "-DAPP_ENCRYPTION=" + encryption,
+            "-DAPP_EXPORT_CODE=" + exportCode,
             "-DAPP_ICON=" + icon,
             "-DAPP_PRIVACY=" + privacy,
         ]);
