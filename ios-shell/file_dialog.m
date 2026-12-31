@@ -108,6 +108,17 @@ static bool present(UIDocumentPickerViewController *picker) {
     return true;
 }
 
+// What the picker offers for a MIME type. typeWithMIMEType: never says no: a family ("image/*") or
+// a type iOS does not know comes back as a dynamic type no file has, which greys everything out.
+static UTType *picker_type(NSString *mime) {
+    if ([mime isEqualToString:@"image/*"]) return UTTypeImage;
+    if ([mime isEqualToString:@"video/*"]) return UTTypeMovie;
+    if ([mime isEqualToString:@"audio/*"]) return UTTypeAudio;
+    if ([mime isEqualToString:@"text/*"]) return UTTypeText;
+    UTType *type = [UTType typeWithMIMEType:mime];
+    return type && !type.dynamic ? type : UTTypeItem;
+}
+
 // @:hlNative("haxeui", "file_dialog_open"). mime: "*/*" or a type iOS does not know shows every
 // file. dest: a folder relative to the working directory to copy the pick into, or "".
 void haxeui_file_dialog_open(vbyte *mime_utf16, vbyte *dest_utf16) {
@@ -118,9 +129,7 @@ void haxeui_file_dialog_open(vbyte *mime_utf16, vbyte *dest_utf16) {
         g_dialog.saving = NO;
         g_dialog.destSubdir = from_hl(dest_utf16);
         g_dialog.exportCopy = nil;
-        NSString *mime = from_hl(mime_utf16);
-        UTType *type = [mime isEqualToString:@"*/*"] ? nil : [UTType typeWithMIMEType:mime];
-        if (!type) type = UTTypeItem;
+        UTType *type = picker_type(from_hl(mime_utf16));
         UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[type] asCopy:YES];
         picker.allowsMultipleSelection = NO;
         if (!present(picker)) finish(@"!file picker unavailable");
