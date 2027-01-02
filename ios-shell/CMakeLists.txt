@@ -55,7 +55,7 @@ add_subdirectory("${HL_SOURCE}" hashlink EXCLUDE_FROM_ALL)
 include("${CMAKE_CURRENT_SOURCE_DIR}/hlc_sources.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${HLC_DIR}/hlc.json")
 
-add_executable(app MACOSX_BUNDLE ${HLC_SOURCES} main_shim.m file_dialog.m device.m)
+add_executable(app MACOSX_BUNDLE ${HLC_SOURCES} main_shim.m file_dialog.m device.m keyboard.m)
 set_target_properties(app PROPERTIES
     OUTPUT_NAME HeapsApp
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
@@ -63,9 +63,10 @@ set_target_properties(app PROPERTIES
 set(INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
 include("${CMAKE_CURRENT_SOURCE_DIR}/info_plist.cmake")
 
-target_include_directories(app PRIVATE "${HLC_DIR}" "${HL_SOURCE}/src")
+# libs/sdl: ios_safe_area.h, what of the screen Heaps takes for its window.
+target_include_directories(app PRIVATE "${HLC_DIR}" "${HL_SOURCE}/src" "${HL_SOURCE}/libs/sdl")
 # The shim's Objective-C uses ARC (the picker's delegate is kept by a strong static).
-set_source_files_properties(main_shim.m file_dialog.m device.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(main_shim.m file_dialog.m device.m keyboard.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 target_compile_definitions(app PRIVATE HL_MAKE)
 # The generated C is not written for a human's warnings.
 target_compile_options(app PRIVATE -w)

@@ -88,6 +88,12 @@ sees the Mac's keyboard. SDL slides the whole view up when the keyboard would co
 being typed in (HashLink's binding pads the field's rect so its border clears the keyboard too).
 In the Simulator, I/O > Keyboard > Toggle Software Keyboard shows it.
 
+The view's top then goes under the status bar. An app that moves its own content clear of the keyboard
+asks for no sliding, `haxe.ui.backend.ios.Keyboard.slideWindow(false)` (it needs HashLink, the hoseyjoe
+fork, from 2027-01-01; an older one slides it all the same), and each frame for how many pixels of Heaps'
+window the keyboard covers from the bottom, `Keyboard.inset()`: 0 when it is down, and what is between
+while it slides. haxeui3's Heaps backend does both. An iPad's floating keyboard counts as covering nothing.
+
 ## The safe area
 
 HashLink's SDL binding (libs/sdl/ios_safe_area.h in the hoseyjoe fork) shows Heaps the safe area
@@ -126,13 +132,15 @@ cmake -P tests/hlc_sources.cmake
 node --test tests/run-options.mjs
 node --test tests/add_assets.mjs
 node --test tests/natives.mjs
+haxe -p tests -p hxheaps-ios --run KeyboardSlideTest
 ```
 
 The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second
 that only the C files `hlc.json` lists are compiled, not those of classes that are gone
 (`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option, the
 fourth the asset catalog the icon and the launch colour go in (`ios-shell/add_assets.sh`, with stand-ins for
-Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each native the Haxe side names is in an Objective-C file the shell compiles.
+Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each native the Haxe side names is in an Objective-C file the shell compiles, the last where
+the keyboard is while it slides.
 
 ## Not done yet
 

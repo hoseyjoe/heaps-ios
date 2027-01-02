@@ -13,7 +13,7 @@ library, on a Mac with Xcode; its `haxelib dev` link (`haxelib --global dev heap
 
 ## Tests
 
-None needs a Mac, and none builds an app. Run all five after any change:
+None needs a Mac, and none builds an app. Run all six after any change:
 
 ```bash
 cmake -P tests/info_plist.cmake      # the Info.plist each option gives
@@ -21,6 +21,7 @@ cmake -P tests/hlc_sources.cmake     # which C files are compiled
 node --test tests/run-options.mjs    # what Run.hx says of a wrong option
 node --test tests/add_assets.mjs     # the icon's and launch colour's asset catalog; needs a sh (Git Bash on Windows)
 node --test tests/natives.mjs        # each Haxe native is in a compiled .m, with as many arguments
+haxe -p tests -p hxheaps-ios --run KeyboardSlideTest   # the keyboard's height while it slides
 ```
 
 What they cannot tell: whether Objective-C compiles, what `actool` makes of the catalog, signing, and how
@@ -81,6 +82,8 @@ An option `Run.hx` does not know stops the build, so a project that passes a new
   reaches it through `HEAPS_IOS_SDK` in the environment.
 - **iOS keeps an app's launch screen**: delete the app to see a changed one.
 - **`encryption=` is a legal answer**, the app's developer's to give. Never fill it in for them.
+- **`HL_IOS_KEYBOARD_SLIDE`** (`Keyboard.slideWindow`) is a hint the same fork reads in `win_set_text_input_area`: with
+  "0" SDL is given a text area without a height, for which it does not slide the view.
 - The safe area, and the strips outside it, are HashLink's doing (`libs/sdl/ios_safe_area.h` in the hoseyjoe/hashlink
   fork), not this library's.
 - On Windows the working copies are mostly CRLF. `.gitattributes` keeps `*.sh` at LF, which `sh` needs.
