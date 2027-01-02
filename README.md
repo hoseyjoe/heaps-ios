@@ -21,7 +21,8 @@ In the project's iOS hxml:
 `ios-shell/add_assets.sh` compiles it into the bundle with `actool`, which makes every size.
 
 `launchcolor=` is the launch screen's background (`launchcolor=FFFFFF`), which iOS shows until the app
-draws: give it the colour the app starts with. Without it iOS uses white, or black in Dark Mode. iOS keeps
+draws: give it the colour the app starts with. The app's window has it too, until the first frame
+(`ios-shell/launch.m`). Without it iOS uses white, or black in Dark Mode. iOS keeps
 an app's launch screen, so delete the app from the phone or Simulator to see a changed one.
 
 `privacy=` is the app's privacy manifest (`PrivacyInfo.xcprivacy`), which the App Store asks for. Without
