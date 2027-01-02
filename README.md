@@ -136,6 +136,5 @@ Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each nati
 
 ## Not done yet
 
-- A touch way to copy and paste in a text field (there is no long-press menu), opening URLs,
-  and heaps-android's other `haxeui_*` natives (back button, billing).
+- Opening URLs, and heaps-android's other `haxeui_*` natives (back button, billing).
 - TestFlight and App Store packaging (a distribution profile, an `.ipa`, upload).
