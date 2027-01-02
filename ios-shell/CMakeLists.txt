@@ -107,14 +107,19 @@ if(HLC_JSON MATCHES "\"openal\"")
 endif()
 unset(HLC_JSON)
 
+# What goes into the bundle beside the app is put there after each link (POST_BUILD), and only then: so
+# the app relinks (LINK_DEPENDS) when one of these files changes, though none is linked.
 if(ASSETS_DIR AND EXISTS "${ASSETS_DIR}")
+    # Listed again at each configure, which Run.hx does every time. Emptied first: an asset that is gone goes.
+    file(GLOB_RECURSE ASSET_FILES LIST_DIRECTORIES false "${ASSETS_DIR}/*")
+    set_property(TARGET app APPEND PROPERTY LINK_DEPENDS ${ASSET_FILES})
     add_custom_command(TARGET app POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_CONTENT_DIR:app>/assets"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${ASSETS_DIR}" "$<TARGET_BUNDLE_CONTENT_DIR:app>/assets"
         COMMENT "Copying assets into the bundle")
 endif()
 
-# Apple's privacy manifest, at the root of the bundle under the one name Apple looks for. The app
-# relinks when it changes: a POST_BUILD runs only then.
+# Apple's privacy manifest, at the root of the bundle under the one name Apple looks for.
 if(NOT EXISTS "${APP_PRIVACY}")
     message(FATAL_ERROR "APP_PRIVACY (${APP_PRIVACY}) does not exist")
 endif()
@@ -129,6 +134,7 @@ if(APP_ICON OR APP_LAUNCH_COLOR)
     if(APP_ICON AND NOT EXISTS "${APP_ICON}")
         message(FATAL_ERROR "APP_ICON (${APP_ICON}) does not exist")
     endif()
+    set_property(TARGET app APPEND PROPERTY LINK_DEPENDS ${APP_ICON} "${CMAKE_CURRENT_SOURCE_DIR}/add_assets.sh")
     add_custom_command(TARGET app POST_BUILD
         COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/add_assets.sh" "${APP_ICON}" "${APP_LAUNCH_COLOR}" "${CMAKE_CURRENT_BINARY_DIR}/icon"
                 "$<TARGET_BUNDLE_DIR:app>" "${CMAKE_OSX_SYSROOT}" "${CMAKE_OSX_DEPLOYMENT_TARGET}"
