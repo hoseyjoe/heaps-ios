@@ -101,6 +101,11 @@ bytes, callback)` asks where to save. The natives are in `ios-shell/file_dialog.
 The clipboard needs nothing here: `hxd.System.getClipboardText` / `setClipboardText` go through
 SDL, which uses the iOS pasteboard.
 
+## Phone or tablet
+
+`haxe.ui.backend.ios.Device.model()` is what iOS calls the device: "iPhone", "iPad" or "iPod touch"
+(`ios-shell/device.m`). iOS no longer gives an app the name its owner gave it.
+
 ## Tests
 
 None needs a Mac, and none builds an app:
@@ -109,11 +114,13 @@ None needs a Mac, and none builds an app:
 cmake -P tests/info_plist.cmake
 cmake -P tests/hlc_sources.cmake
 node --test tests/run-options.mjs
+node --test tests/natives.mjs
 ```
 
 The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second
 that only the C files `hlc.json` lists are compiled, not those of classes that are gone
-(`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option.
+(`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option, the
+fourth that each native the Haxe side names is in an Objective-C file the shell compiles.
 
 ## Not done yet
 
