@@ -5,6 +5,8 @@ class Device {
     #if (heaps_ios && hl)
     @:hlNative("haxeui", "device_model")
     static function _model():hl.Bytes { return null; }
+    @:hlNative("haxeui", "status_bar_light")
+    static function _statusBarLight(light:Bool):Void {}
     #end
 
     /** "iPhone", "iPad" or "iPod touch", in the Simulator too; "" off iOS. */
@@ -14,6 +16,14 @@ class Device {
         return raw == null ? "" : @:privateAccess String.fromUCS2(raw);
         #else
         return "";
+        #end
+    }
+
+    /** The status bar's text: white, for a dark app, or black. Until this is called it is iOS's choice, by
+        the phone's Dark Mode rather than by what the app shows behind it. Once the window is open. */
+    public static function statusBarLight(light:Bool):Void {
+        #if (heaps_ios && hl)
+        _statusBarLight(light);
         #end
     }
 }

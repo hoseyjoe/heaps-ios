@@ -8,7 +8,7 @@
 // else the path.
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
-#include <SDL3/SDL.h>
+#include "window.h"
 #include <hl.h>
 #include <stdbool.h>
 
@@ -38,16 +38,7 @@ static vbyte *to_hl(NSString *s) {
 
 // The view controller on top of the app's window, to present from.
 static UIViewController *top_controller(void) {
-    UIViewController *vc = nil;
-    int count = 0;
-    SDL_Window **windows = SDL_GetWindows(&count);
-    if (windows) {
-        if (count > 0) {
-            UIWindow *w = (__bridge UIWindow *)SDL_GetPointerProperty(SDL_GetWindowProperties(windows[0]), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, NULL);
-            vc = w.rootViewController;
-        }
-        SDL_free(windows);
-    }
+    UIViewController *vc = heaps_ios_window().rootViewController;
     while (vc.presentedViewController) vc = vc.presentedViewController;
     return vc;
 }

@@ -110,6 +110,12 @@ SDL, which uses the iOS pasteboard.
 `haxe.ui.backend.ios.Device.model()` is what iOS calls the device: "iPhone", "iPad" or "iPod touch"
 (`ios-shell/device.m`). iOS no longer gives an app the name its owner gave it.
 
+## The status bar
+
+Behind it is the clear colour (the safe area, above), and iOS picks its text, black or white, by the
+phone's Dark Mode. `haxe.ui.backend.ios.Device.statusBarLight(true)` makes the text white, for a dark
+clear colour, and `false` black. Call it once the window is open, and again when the colour changes.
+
 ## Tests
 
 None needs a Mac, and none builds an app:
