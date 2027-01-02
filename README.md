@@ -21,8 +21,9 @@ In the project's iOS hxml:
 `ios-shell/add_assets.sh` compiles it into the bundle with `actool`, which makes every size.
 
 `launchcolor=` is the launch screen's background (`launchcolor=FFFFFF`), which iOS shows until the app
-draws: give it the colour the app starts with. The app's own view has it too, until the first frame, with
-a HashLink fork from 2027-01-02 (`libs/sdl/ios_launch.h`); with an older one it is black for that moment.
+draws: give it the colour the app starts with. iOS takes the launch screen away before the app has drawn,
+or has a window: a window in that colour is there from the start (`ios-shell/launch.m`), and the app's own
+view has it until the first frame, with a HashLink fork from 2027-01-02 (`libs/sdl/ios_launch.h`).
 Without `launchcolor=` iOS uses white, or black in Dark Mode. iOS keeps
 an app's launch screen, so delete the app from the phone or Simulator to see a changed one.
 
