@@ -21,8 +21,9 @@ In the project's iOS hxml:
 `ios-shell/add_assets.sh` compiles it into the bundle with `actool`, which makes every size.
 
 `launchcolor=` is the launch screen's background (`launchcolor=FFFFFF`), which iOS shows until the app
-draws: give it the colour the app starts with. The app's window has it too, until the first frame
-(`ios-shell/launch.m`). Without it iOS uses white, or black in Dark Mode. iOS keeps
+draws: give it the colour the app starts with. The app's own view has it too, until the first frame, with
+a HashLink fork from 2027-01-02 (`libs/sdl/ios_launch.h`); with an older one it is black for that moment.
+Without `launchcolor=` iOS uses white, or black in Dark Mode. iOS keeps
 an app's launch screen, so delete the app from the phone or Simulator to see a changed one.
 
 `privacy=` is the app's privacy manifest (`PrivacyInfo.xcprivacy`), which the App Store asks for. Without
@@ -140,7 +141,8 @@ The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake
 that only the C files `hlc.json` lists are compiled, not those of classes that are gone
 (`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option, the
 fourth the asset catalog the icon and the launch colour go in (`ios-shell/add_assets.sh`, with stand-ins for
-Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each native the Haxe side names is in an Objective-C file the shell compiles, the last where
+Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each native the Haxe side names is in
+an Objective-C file the shell compiles and that the launch colour is passed on to HashLink, the last where
 the keyboard is while it slides.
 
 ## Not done yet

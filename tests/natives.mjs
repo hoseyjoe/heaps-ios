@@ -31,3 +31,11 @@ test("each Objective-C file is there, and compiled with ARC", () => {
   assert.deepEqual([...compiled].sort(), files.sort());
   for (const f of files) assert.ok(arc.includes(f), f);
 });
+
+// HashLink's sdl library draws it between the launch screen and the first frame (libs/sdl/ios_launch.h).
+test("launchcolor= reaches HashLink", () => {
+  assert.match(shell, /if\(APP_LAUNCH_COLOR\)\s+set_source_files_properties\(main_shim\.m PROPERTIES COMPILE_DEFINITIONS "LAUNCH_COLOR=\\"\$\{APP_LAUNCH_COLOR\}\\""\)/);
+  const main = read("ios-shell/main_shim.m");
+  const hint = main.search(/#ifdef LAUNCH_COLOR\s+(?:\/\/.*\s+)*SDL_SetHint\("HL_IOS_LAUNCH_COLOR", LAUNCH_COLOR\);\s+#endif/);
+  assert.ok(hint > 0 && hint < main.indexOf("return heaps_ios_hl_main("), "before the app makes its window");
+});

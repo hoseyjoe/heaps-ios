@@ -84,6 +84,8 @@ An option `Run.hx` does not know stops the build, so a project that passes a new
 - **`encryption=` is a legal answer**, the app's developer's to give. Never fill it in for them.
 - **`HL_IOS_KEYBOARD_SLIDE`** (`Keyboard.slideWindow`) is a hint the same fork reads in `win_set_text_input_area`: with
   "0" SDL is given a text area without a height, for which it does not slide the view.
+- **`HL_IOS_LAUNCH_COLOR`** (`launchcolor=`, from `main_shim.m`) is another (`libs/sdl/ios_launch.h`). SDL's OpenGL view
+  covers its window and is black until a frame is drawn, so a colour given to the `UIWindow` does not show.
 - The safe area, and the strips outside it, are HashLink's doing (`libs/sdl/ios_safe_area.h` in the hoseyjoe/hashlink
   fork), not this library's.
 - On Windows the working copies are mostly CRLF. `.gitattributes` keeps `*.sh` at LF, which `sh` needs.

@@ -39,5 +39,10 @@ int main(int argc, char *argv[]) {
     // and in the Simulator it always sees the Mac's. Always ask: iOS itself keeps the keyboard
     // down while a real one is attached.
     SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "1");
+#ifdef LAUNCH_COLOR
+    // Until the app draws, its OpenGL view is black: HashLink's fork gives it a frame in the launch
+    // screen's colour (launchcolor=) as soon as it is there.
+    SDL_SetHint("HL_IOS_LAUNCH_COLOR", LAUNCH_COLOR);
+#endif
     return heaps_ios_hl_main(argc, argv);
 }
