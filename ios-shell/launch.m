@@ -11,8 +11,11 @@ __attribute__((constructor)) static void watch_scene(void) {
     @autoreleasepool {
         [NSNotificationCenter.defaultCenter addObserverForName:UISceneWillConnectNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
             NSString *name = NSBundle.mainBundle.infoDictionary[@"UILaunchScreen"][@"UIColorName"];
-            if (!name || ![n.object isKindOfClass:[UIWindowScene class]]) return;
-            launch_window = [[UIWindow alloc] initWithWindowScene:n.object];
+            if (launch_window || !name || ![n.object isKindOfClass:[UIWindowScene class]]) return;
+            UIWindowScene *scene = n.object;
+            // the keyboard's is one too, and comes while SDL makes its window
+            if (![scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) return;
+            launch_window = [[UIWindow alloc] initWithWindowScene:scene];
             launch_window.windowLevel = UIWindowLevelNormal - 1;
             launch_window.backgroundColor = [UIColor colorNamed:name];
             launch_window.rootViewController = [[UIViewController alloc] init];

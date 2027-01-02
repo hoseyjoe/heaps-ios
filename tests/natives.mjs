@@ -39,3 +39,15 @@ test("launchcolor= reaches HashLink", () => {
   const hint = main.search(/#ifdef LAUNCH_COLOR\s+(?:\/\/.*\s+)*SDL_SetHint\("HL_IOS_LAUNCH_COLOR", LAUNCH_COLOR\);\s+#endif/);
   assert.ok(hint > 0 && hint < main.indexOf("return heaps_ios_hl_main("), "before the app makes its window");
 });
+
+// The keyboard connects a UIWindowScene of its own during the launch: a window made for it took the
+// place of the app's, which was then gone.
+test("the launch window is for the app's own scene, and made once", () => {
+  const launch = read("ios-shell/launch.m");
+  const made = launch.indexOf("launch_window = ");
+  assert.ok(made > 0);
+  for (const guard of [/if \(launch_window\b[^;]*\) return;/, /if \([^;]*role isEqualToString:UIWindowSceneSessionRoleApplication\]\) return;/]) {
+    const at = launch.search(guard);
+    assert.ok(at > 0 && at < made, `${guard} before it is made`);
+  }
+});
