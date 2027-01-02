@@ -103,15 +103,17 @@ SDL, which uses the iOS pasteboard.
 
 ## Tests
 
-Neither needs a Mac, and neither builds an app:
+None needs a Mac, and none builds an app:
 
 ```
 cmake -P tests/info_plist.cmake
+cmake -P tests/hlc_sources.cmake
 node --test tests/run-options.mjs
 ```
 
-The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second what
-`Run.hx` says of a wrong option.
+The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second
+that only the C files `hlc.json` lists are compiled, not those of classes that are gone
+(`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option.
 
 ## Not done yet
 

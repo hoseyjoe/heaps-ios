@@ -50,7 +50,9 @@ add_subdirectory("${HL_SOURCE}" hashlink EXCLUDE_FROM_ALL)
 # The app
 # ---------------------------------------------------------------------------
 # hl2c writes one .c per class in per-package folders; with HL_MAKE main.c does not include them.
-file(GLOB_RECURSE HLC_SOURCES CONFIGURE_DEPENDS "${HLC_DIR}/*.c")
+# hlc.json says which are the app's: haxe never deletes those of classes that are gone.
+include("${CMAKE_CURRENT_SOURCE_DIR}/hlc_sources.cmake")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${HLC_DIR}/hlc.json")
 
 add_executable(app MACOSX_BUNDLE ${HLC_SOURCES} main_shim.m file_dialog.m)
 set_target_properties(app PROPERTIES
