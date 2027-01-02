@@ -52,6 +52,15 @@ plist(CMAKE_OSX_SYSROOT=/x/iPhoneSimulator.sdk APP_ICON=icon.png)
 has("simulator" "<string>iPhoneSimulator</string>")
 has("icon" "<key>CFBundleIconName</key><string>AppIcon</string>")
 
+# The launch screen is the system's background, white or (Dark Mode) black, until a colour is given.
+plist()
+has("launch screen, no colour given" "<key>UILaunchScreen</key><dict></dict>")
+plist(APP_LAUNCH_COLOR=FFFFFF)
+has("launch colour" "<key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string></dict>")
+# Black, whose zeros CMake must not take for "no".
+plist(APP_LAUNCH_COLOR=000000)
+has("black launch colour" "<string>LaunchBackground</string>")
+
 plist(APP_ENCRYPTION=exempt)
 has("exempt" "<key>ITSAppUsesNonExemptEncryption</key><false/>")
 lacks("exempt" "ITSEncryptionExportComplianceCode")

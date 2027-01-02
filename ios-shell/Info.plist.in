@@ -17,8 +17,8 @@
     <key>MinimumOSVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
     <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
     <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
-    <!-- An empty launch screen: without one iOS runs the app letterboxed at an old phone's size. -->
-    <key>UILaunchScreen</key><dict/>
+    <!-- A plain launch screen: without the key iOS runs the app letterboxed at an old phone's size. -->
+    <key>UILaunchScreen</key><dict>@APP_LAUNCH_KEYS@</dict>
     <key>UIApplicationSupportsIndirectInputEvents</key><true/>
 @APP_ENCRYPTION_KEYS@@APP_ICON_KEYS@    <key>UISupportedInterfaceOrientations</key>
     <array>

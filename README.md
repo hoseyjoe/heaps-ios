@@ -15,10 +15,14 @@ In the project's iOS hxml:
 --cmd haxelib run heaps-ios build/ios/c simulator com.example.MyApp "My App"
 ```
 
-`haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>] [device=<name>]`
+`haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>] [icon=<png>] [launchcolor=<RRGGBB>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>] [device=<name>]`
 
 `icon=` is the app's icon, a 1024 px PNG without transparency (iOS rounds the corners itself):
-`ios-shell/add_icon.sh` compiles it into the bundle with `actool`, which makes every size.
+`ios-shell/add_assets.sh` compiles it into the bundle with `actool`, which makes every size.
+
+`launchcolor=` is the launch screen's background (`launchcolor=FFFFFF`), which iOS shows until the app
+draws: give it the colour the app starts with. Without it iOS uses white, or black in Dark Mode. iOS keeps
+an app's launch screen, so delete the app from the phone or Simulator to see a changed one.
 
 `privacy=` is the app's privacy manifest (`PrivacyInfo.xcprivacy`), which the App Store asks for. Without
 it the app gets `ios-shell/PrivacyInfo.xcprivacy`: the reasons for the calls HashLink, SDL, SQLite and
@@ -114,13 +118,15 @@ None needs a Mac, and none builds an app:
 cmake -P tests/info_plist.cmake
 cmake -P tests/hlc_sources.cmake
 node --test tests/run-options.mjs
+node --test tests/add_assets.mjs
 node --test tests/natives.mjs
 ```
 
 The first checks the `Info.plist` each option gives (`ios-shell/info_plist.cmake`), the second
 that only the C files `hlc.json` lists are compiled, not those of classes that are gone
 (`ios-shell/hlc_sources.cmake`), the third what `Run.hx` says of a wrong option, the
-fourth that each native the Haxe side names is in an Objective-C file the shell compiles.
+fourth the asset catalog the icon and the launch colour go in (`ios-shell/add_assets.sh`, with stand-ins for
+Apple's tools; it needs a `sh`, Git Bash's on Windows), the fifth that each native the Haxe side names is in an Objective-C file the shell compiles.
 
 ## Not done yet
 

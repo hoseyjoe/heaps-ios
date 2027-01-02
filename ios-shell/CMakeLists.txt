@@ -15,6 +15,7 @@ set(APP_BUILD "1" CACHE STRING "CFBundleVersion")
 set(APP_ENCRYPTION "" CACHE STRING "The answer to the App Store's export question: exempt, nonexempt, or empty for none")
 set(APP_EXPORT_CODE "" CACHE STRING "ITSEncryptionExportComplianceCode, which Apple gives a nonexempt app")
 set(APP_ICON "" CACHE FILEPATH "A 1024 px PNG without transparency: the app's icon")
+set(APP_LAUNCH_COLOR "" CACHE STRING "The launch screen's background, RRGGBB; empty for the system's")
 set(APP_PRIVACY "${CMAKE_CURRENT_SOURCE_DIR}/PrivacyInfo.xcprivacy" CACHE FILEPATH "The app's privacy manifest")
 
 if(NOT EXISTS "${HL_SOURCE}/libs/sdl/sdl.c")
@@ -122,13 +123,15 @@ add_custom_command(TARGET app POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy "${APP_PRIVACY}" "$<TARGET_BUNDLE_CONTENT_DIR:app>/PrivacyInfo.xcprivacy"
     COMMENT "Copying the privacy manifest into the bundle")
 
-# The app icon: after the assets, and after CMake has written Info.plist into the bundle.
-if(APP_ICON)
-    if(NOT EXISTS "${APP_ICON}")
+# The app icon and the launch screen's colour: after the assets, and after CMake has written Info.plist
+# into the bundle.
+if(APP_ICON OR APP_LAUNCH_COLOR)
+    if(APP_ICON AND NOT EXISTS "${APP_ICON}")
         message(FATAL_ERROR "APP_ICON (${APP_ICON}) does not exist")
     endif()
     add_custom_command(TARGET app POST_BUILD
-        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/add_icon.sh" "${APP_ICON}" "${CMAKE_CURRENT_BINARY_DIR}/icon"
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/add_assets.sh" "${APP_ICON}" "${APP_LAUNCH_COLOR}" "${CMAKE_CURRENT_BINARY_DIR}/icon"
                 "$<TARGET_BUNDLE_DIR:app>" "${CMAKE_OSX_SYSROOT}" "${CMAKE_OSX_DEPLOYMENT_TARGET}"
-        COMMENT "Compiling the app icon")
+        COMMENT "Compiling the app icon and the launch colour"
+        VERBATIM)
 endif()

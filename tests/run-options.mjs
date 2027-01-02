@@ -36,6 +36,13 @@ test("Apple's code goes with nonexempt only", () => {
   assert.match(run("encryption=exempt", "exportcode=test-code"), /exportcode=.*encryption=nonexempt/);
 });
 
+test("launchcolor= takes six hex digits, and may be left out", () => {
+  assert.match(run("launchcolor=FFFFFF"), accepted);
+  assert.match(run("launchcolor=1a2b3c"), accepted);
+  for (const wrong of ["white", "FFF", "#FFFFFF", "0xFFFFFF", ""])
+    assert.match(run("launchcolor=" + wrong), /launchcolor ".*": six hex digits/, wrong);
+});
+
 test("an option it does not know is refused, not taken for a name", () => {
   assert.match(run("encrypton=exempt"), /unknown option encrypton=/);
 });

@@ -6,7 +6,7 @@ import haxe.io.Path;
 
 /**
  * `haxelib run heaps-ios <hlcDir> [simulator|device] [appId] [label] [version=<s>] [build=<n>]
- *  [icon=<png>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>]
+ *  [icon=<png>] [launchcolor=<RRGGBB>] [privacy=<xcprivacy>] [encryption=exempt|nonexempt] [exportcode=<code>] [team=<id>]
  *  [device=<name|udid>] <projectFolder>`
  * (haxelib appends the project folder), usually a --cmd at the end of the project's iOS hxml.
  *
@@ -19,6 +19,9 @@ import haxe.io.Path;
  *
  * `icon=` is the app's icon: a 1024 px PNG without transparency, relative to the project folder.
  * Without it the app has iOS's blank placeholder.
+ *
+ * `launchcolor=` is the launch screen's background, which iOS shows until the app draws: the colour
+ * the app starts with, as six hex digits. Without it iOS uses white, or black in Dark Mode.
  *
  * `privacy=` is the app's privacy manifest, relative to the project folder; without it the app gets
  * ios-shell/PrivacyInfo.xcprivacy, which covers the runtime's calls and says no data is collected.
@@ -40,10 +43,11 @@ class Run {
         if (projectFolder == null || !FileSystem.isDirectory(projectFolder)) fail("no project folder (run through `haxelib run heaps-ios`)");
         Sys.setCwd(projectFolder);
 
-        var positional = [], version = "1.0", build = "1", icon = "", privacy = "", encryption = "", exportCode = "", team = "", deviceName = "";
+        var positional = [], version = "1.0", build = "1", icon = "", launchColor:Null<String> = null, privacy = "", encryption = "", exportCode = "", team = "", deviceName = "";
         for (a in args) {
             if (StringTools.startsWith(a, "version=")) version = a.substr(8);
             else if (StringTools.startsWith(a, "icon=")) icon = a.substr(5);
+            else if (StringTools.startsWith(a, "launchcolor=")) launchColor = a.substr(12);
             else if (StringTools.startsWith(a, "privacy=")) privacy = a.substr(8);
             else if (StringTools.startsWith(a, "build=")) build = a.substr(6);
             else if (StringTools.startsWith(a, "team=")) team = a.substr(5);
@@ -62,6 +66,7 @@ class Run {
         if (target != "simulator" && target != "device") fail('target "$target": `simulator` or `device`');
         if (["", "exempt", "nonexempt"].indexOf(encryption) < 0) fail('encryption "$encryption": `exempt` or `nonexempt`');
         if (exportCode != "" && encryption != "nonexempt") fail("exportcode= is Apple's code for an app with encryption=nonexempt");
+        if (launchColor != null && !~/^[0-9A-Fa-f]{6}$/.match(launchColor)) fail('launchcolor "$launchColor": six hex digits, RRGGBB');
         if (Sys.systemName() != "Mac") fail("an iOS build needs a Mac with Xcode");
         if (target == "device") {
             if (team == "") team = Sys.getEnv("HEAPS_IOS_TEAM");
@@ -101,6 +106,7 @@ class Run {
             "-DAPP_ENCRYPTION=" + encryption,
             "-DAPP_EXPORT_CODE=" + exportCode,
             "-DAPP_ICON=" + icon,
+            "-DAPP_LAUNCH_COLOR=" + (launchColor != null ? launchColor : ""),
             "-DAPP_PRIVACY=" + privacy,
         ]);
         Sys.println("--- heaps-ios: building (the first run downloads and compiles SDL3 and the other libraries) ---");
